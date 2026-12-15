@@ -1,0 +1,37 @@
+name: Bitomat Kielce alert
+
+on:
+  schedule:
+    - cron: "15 * * * *"      # co godzine, 15 po (czas UTC) - przesuniete wzgledem USDT alert
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atm-kielce
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sprawdz bitomat
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python atm.py
+
+      - name: Zapisz stan
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add atm_state.json
+          git diff --staged --quiet && exit 0
+          git commit -m "update atm state [skip ci]"
+          git pull --rebase --autostash origin ${{ github.ref_name }} || true
+          git push
