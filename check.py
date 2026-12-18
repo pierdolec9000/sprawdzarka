@@ -67,7 +67,7 @@ def load_state():
         with open(STATE_FILE) as f:
             return json.load(f)
     except Exception:
-        return {"last_success": None, "in_good_zone": False, "offline_alerted": False}
+        return {"last_success": None, "in_good_zone": False, "offline_alerted": False, "last_good_alert": None}
 
 
 def save_state(s):
@@ -108,13 +108,20 @@ def main():
         print(f"USDT sell={sell} PLN | USD/PLN={usd} | prog={threshold:.4f} | "
               f"roznica={diff_pct:+.2f}% | dobra_strefa={good}")
 
-        # alert o kursie TYLKO przy wejsciu w dobra strefe
+        # alert o kursie: tylko przy wejsciu w dobra strefe I max raz na 24h
+        last_alert = state.get("last_good_alert")
+        cooldown_ok = (last_alert is None or
+                       (now_utc() - datetime.fromisoformat(last_alert)).total_seconds() >= 24 * 3600)
         if good and not state.get("in_good_zone"):
-            notify("Shitcoins - dobry kurs USDT",
-                   f"✅ {sell:.3f} (NBP USD {usd:.3f})\n"
-                   f"{diff_pct:+.2f}% względem kursu NBP",
-                   tags="white_check_mark")
-            print(">> Wyslano alert o kursie (wejscie w dobra strefe).")
+            if cooldown_ok:
+                notify("Shitcoins - dobry kurs USDT",
+                       f"✅ {sell:.3f} (NBP USD {usd:.3f})\n"
+                       f"{diff_pct:+.2f}% względem kursu NBP",
+                       tags="white_check_mark")
+                state["last_good_alert"] = now_utc().isoformat()
+                print(">> Wyslano alert o kursie (wejscie w dobra strefe).")
+            else:
+                print(">> Wejscie w strefe, ale alert pominiety (limit 24h).")
         state["in_good_zone"] = good
         write_rate(sell, usd, diff_pct, good, True)
 
