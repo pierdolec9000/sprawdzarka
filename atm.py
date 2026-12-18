@@ -21,8 +21,29 @@ THRESHOLD  = 20000.0       # powyzej tej kwoty PLN = uzupelniony
 OFFLINE_H  = 3             # po ilu godzinach niedostepnosci alert
 NTFY_TOPIC = os.environ["NTFY_TOPIC"]
 STATE_FILE = "atm_state.json"
+DATA_FILE  = "atm.json"
 UA         = "Mozilla/5.0 (compatible; rate-checker/1.0)"
 # ----------------------------------------
+
+
+def write_atm(pln, full, ok):
+    try:
+        with open(DATA_FILE, "w") as f:
+            json.dump({"pln": pln, "full": full, "threshold": THRESHOLD,
+                       "ok": ok, "updated": now_utc().isoformat()}, f)
+    except Exception:
+        pass
+
+
+def mark_atm_offline():
+    try:
+        with open(DATA_FILE) as f:
+            d = json.load(f)
+        d["ok"] = False
+        with open(DATA_FILE, "w") as f:
+            json.dump(d, f)
+    except Exception:
+        pass
 
 
 def http_get(url):
@@ -92,6 +113,7 @@ def main():
                    tags="moneybag")
             print(">> Wyslano alert: bitomat uzupelniony.")
         state["was_full"] = full
+        write_atm(pln, full, True)
 
     except Exception as e:
         print(f"Blad pobierania/przetwarzania: {e}")
@@ -107,6 +129,7 @@ def main():
                 print(">> Wyslano alert o niedostepnosci API.")
         else:
             print("Brak zapisanego ostatniego sukcesu — pomijam alert offline (pierwsze uruchomienie).")
+        mark_atm_offline()
 
     save_state(state)
 

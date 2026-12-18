@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="120">
+<title>Sprawdzarka</title>
+<style>
+  :root{
+    --bg:#000; --card:#0f0f12; --line:#1e1e24; --ink:#f2f2f5; --muted:#86868f;
+    --green:#1fbf6b; --greenbg:rgba(31,191,107,.12);
+    --amber:#d9a400; --amberbg:rgba(217,164,0,.12);
+    --red:#e0503a; --redbg:rgba(224,80,58,.12);
+    --off:#5a5a63;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:560px;margin:0 auto;padding:40px 18px 60px}
+  h1{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 22px 20px;margin-bottom:16px}
+  .top{display:flex;align-items:center;gap:9px;margin-bottom:14px}
+  .dot{width:10px;height:10px;border-radius:50%}
+  .lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .badge{margin-left:auto;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px}
+  .big{font-size:42px;font-weight:800;line-height:1;letter-spacing:-.01em}
+  .big .u{font-size:18px;font-weight:600;color:var(--muted);margin-left:4px}
+  .sub{color:var(--muted);font-size:15px;margin-top:10px}
+  .sub b{color:var(--ink);font-weight:700}
+  .upd{color:#55555d;font-size:11px;margin-top:14px}
+  .foot{text-align:center;color:#45454c;font-size:11px;margin-top:26px;line-height:1.6}
+  .big.wait{font-size:22px;color:var(--muted);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Sprawdzarka</h1>
+
+  <!-- USDT -->
+  <div class="card" id="rateCard">
+    <div class="top">
+      <span class="dot" id="rDot" style="background:var(--off)"></span>
+      <span class="lbl">Shitcoins USDT Sell</span>
+      <span class="badge" id="rBadge" style="display:none"></span>
+    </div>
+    <div class="big wait" id="rBig">czekam na dane…</div>
+    <div class="sub" id="rSub"></div>
+    <div class="upd" id="rUpd"></div>
+  </div>
+
+  <!-- BITOMAT -->
+  <div class="card" id="atmCard">
+    <div class="top">
+      <span class="dot" id="aDot" style="background:var(--off)"></span>
+      <span class="lbl">Bitomat Kielce</span>
+      <span class="badge" id="aBadge" style="display:none"></span>
+    </div>
+    <div class="big wait" id="aBig">czekam na dane…</div>
+    <div class="sub" id="aSub"></div>
+    <div class="upd" id="aUpd"></div>
+  </div>
+
+  <div class="foot">
+    Dane odświeżane co godzinę przez GitHub Actions.<br>
+    Strona odświeża się sama co 2 min.
+  </div>
+</div>
+
+<script>
+const PLN = n => Number(n).toLocaleString("pl-PL",{minimumFractionDigits:0,maximumFractionDigits:0});
+const DEC = (n,d) => Number(n).toLocaleString("pl-PL",{minimumFractionDigits:d,maximumFractionDigits:d});
+function when(iso){
+  if(!iso) return "";
+  const dt = new Date(iso);
+  return dt.toLocaleString("pl-PL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+}
+function setBadge(el,txt,fg,bg){el.textContent=txt;el.style.color=fg;el.style.background=bg;el.style.display="";}
+
+async function grab(url){
+  try{ const r = await fetch(url+"?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return null; return await r.json(); }
+  catch(e){ return null; }
+}
+
+function renderRate(d){
+  const big=document.getElementById("rBig"), sub=document.getElementById("rSub"),
+        dot=document.getElementById("rDot"), bad=document.getElementById("rBadge"), upd=document.getElementById("rUpd");
+  if(!d || d.sell==null){ big.textContent="brak danych"; big.className="big wait"; return; }
+  big.className="big"; big.innerHTML = DEC(d.sell,3) + '<span class="u">PLN</span>';
+  const diff = d.diff!=null ? (d.diff>=0?"+":"")+DEC(d.diff,2)+"%" : "—";
+  sub.innerHTML = "NBP USD <b>"+DEC(d.usd,3)+"</b> &middot; <b>"+diff+"</b> względem NBP";
+  if(d.ok===false){ dot.style.background="var(--red)"; setBadge(bad,"API offline","var(--red)","var(--redbg)"); }
+  else if(d.good){ dot.style.background="var(--green)"; setBadge(bad,"Dobry kurs","var(--green)","var(--greenbg)"); }
+  else { dot.style.background="var(--off)"; setBadge(bad,"Poza strefą","var(--muted)","rgba(134,134,143,.12)"); }
+  upd.textContent = "aktualizacja: " + when(d.updated);
+}
+
+function renderAtm(d){
+  const big=document.getElementById("aBig"), sub=document.getElementById("aSub"),
+        dot=document.getElementById("aDot"), bad=document.getElementById("aBadge"), upd=document.getElementById("aUpd");
+  if(!d || d.pln==null){ big.textContent="brak danych"; big.className="big wait"; return; }
+  big.className="big"; big.innerHTML = PLN(d.pln) + '<span class="u">zł</span>';
+  const th = d.threshold||20000;
+  sub.innerHTML = "gotówka w bitomacie &middot; próg alertu <b>"+PLN(th)+" zł</b>";
+  if(d.ok===false){ dot.style.background="var(--red)"; setBadge(bad,"API offline","var(--red)","var(--redbg)"); }
+  else if(d.pln>th){ dot.style.background="var(--green)"; setBadge(bad,"Uzupełniony","var(--green)","var(--greenbg)"); }
+  else if(d.pln>0){ dot.style.background="var(--amber)"; setBadge(bad,"Poniżej progu","var(--amber)","var(--amberbg)"); }
+  else { dot.style.background="var(--off)"; setBadge(bad,"Pusty","var(--muted)","rgba(134,134,143,.12)"); }
+  upd.textContent = "aktualizacja: " + when(d.updated);
+}
+
+async function load(){
+  const [r,a] = await Promise.all([grab("rate.json"), grab("atm.json")]);
+  renderRate(r); renderAtm(a);
+}
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>

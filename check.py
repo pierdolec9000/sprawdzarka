@@ -22,8 +22,29 @@ PCT        = 0.97          # sell >= USD * PCT  (0.97 = prog -3%)
 OFFLINE_H  = 3             # po ilu godzinach niedostepnosci wyslac alert
 NTFY_TOPIC = os.environ["NTFY_TOPIC"]
 STATE_FILE = "state.json"
+RATE_FILE  = "rate.json"
 UA         = "Mozilla/5.0 (compatible; rate-checker/1.0)"
 # ----------------------------------------
+
+
+def write_rate(sell, usd, diff, good, ok):
+    try:
+        with open(RATE_FILE, "w") as f:
+            json.dump({"sell": sell, "usd": usd, "diff": diff, "good": good,
+                       "ok": ok, "updated": now_utc().isoformat()}, f)
+    except Exception:
+        pass
+
+
+def mark_rate_offline():
+    try:
+        with open(RATE_FILE) as f:
+            d = json.load(f)
+        d["ok"] = False
+        with open(RATE_FILE, "w") as f:
+            json.dump(d, f)
+    except Exception:
+        pass
 
 
 def http_get(url):
@@ -95,6 +116,7 @@ def main():
                    tags="white_check_mark")
             print(">> Wyslano alert o kursie (wejscie w dobra strefe).")
         state["in_good_zone"] = good
+        write_rate(sell, usd, diff_pct, good, True)
 
     except Exception as e:
         print(f"Blad pobierania/przetwarzania: {e}")
@@ -111,6 +133,7 @@ def main():
         else:
             print("Brak zapisanego ostatniego sukcesu — pomijam alert offline (pierwsze uruchomienie).")
         # NIE aktualizujemy last_success przy bledzie
+        mark_rate_offline()
 
     save_state(state)
 
