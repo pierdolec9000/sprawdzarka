@@ -87,7 +87,7 @@ function renderRate(d){
   if(!d || d.sell==null){ big.textContent="brak danych"; big.className="big wait"; return; }
   big.className="big"; big.innerHTML = DEC(d.sell,3) + '<span class="u">PLN</span>';
   const diff = d.diff!=null ? (d.diff>=0?"+":"")+DEC(d.diff,2)+"%" : "—";
-  sub.innerHTML = "NBP USD <b>"+DEC(d.usd,3)+"</b> &middot; <b>"+diff+"</b> względem NBP";
+  sub.innerHTML = "NBP <b>"+DEC(d.usd,3)+"</b> / <b>"+diff+"</b> względem NBP";
   if(d.ok===false){ dot.style.background="var(--red)"; setBadge(bad,"API offline","var(--red)","var(--redbg)"); }
   else if(d.good){ dot.style.background="var(--green)"; setBadge(bad,"Dobry kurs","var(--green)","var(--greenbg)"); }
   else { dot.style.background="var(--off)"; setBadge(bad,"Poza strefą","var(--muted)","rgba(134,134,143,.12)"); }
