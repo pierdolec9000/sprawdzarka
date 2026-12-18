@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -33,5 +35,8 @@ jobs:
           git add state.json rate.json
           git diff --staged --quiet && exit 0
           git commit -m "update state + rate"
-          git pull --rebase --autostash origin ${{ github.ref_name }} || true
-          git push
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin "${{ github.ref_name }}" && git push && exit 0
+            echo "push odrzucony, ponawiam ($i)..."; sleep $((RANDOM % 4 + 2))
+          done
+          echo "nie udalo sie wypchnac po 5 probach"; exit 1
