@@ -11,6 +11,7 @@
 import os
 import json
 import urllib.request
+import cloudscraper
 from datetime import datetime, timezone
 
 # ---------------- KONFIG ----------------
@@ -46,23 +47,13 @@ def mark_atm_offline():
         pass
 
 
+_scraper = cloudscraper.create_scraper()
+
+
 def http_get(url):
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
-                      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        "Accept": "application/json, text/plain, */*",
-        "Accept-Language": "pl-PL,pl;q=0.9,en-US;q=0.8,en;q=0.7",
-        "Referer": "https://shitcoins.club/",
-        "sec-ch-ua": '"Chromium";v="131", "Not(A:Brand";v="24", "Google Chrome";v="131"',
-        "sec-ch-ua-mobile": "?0",
-        "sec-ch-ua-platform": '"macOS"',
-        "Sec-Fetch-Dest": "empty",
-        "Sec-Fetch-Mode": "cors",
-        "Sec-Fetch-Site": "same-origin",
-    }
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    r = _scraper.get(url, timeout=30)
+    r.raise_for_status()
+    return r.json()
 
 
 def notify(title, message, tags="moneybag"):

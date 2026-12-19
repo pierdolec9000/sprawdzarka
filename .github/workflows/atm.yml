@@ -23,6 +23,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Zaleznosci
+        run: pip install --quiet cloudscraper
+
       - name: Sprawdz bitomat
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
