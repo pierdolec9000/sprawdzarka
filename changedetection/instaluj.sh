@@ -506,6 +506,9 @@ for uid, s in strony.items():
                                        f'{nazwa}\nBez sprawdzenia od {int((teraz - odkad) / 3600)} godzin.\n{s["url"]}')
     elif s.get('last_error'):
         problemy['blad:' + uid] = ('Nie mogę sprawdzić ceny', f'{nazwa}\n{opis_bledu(str(s["last_error"]))}\n{s["url"]}')
+    elif ostatnio and s.get('processor') == 'restock_diff' and (s.get('processor_state_restock_diff') or {}).get('price') is None:
+        problemy['brak:' + uid] = ('Nie widzę ceny na stronie',
+                                   f'{nazwa}\nMoże być captcha albo strona bez ceny. Zobacz okno Chrome.\n{s["url"]}')
 
 # Ten sam problem zgłasza najwyżej raz na 3 dni
 for klucz, (tytul, tresc) in problemy.items():
