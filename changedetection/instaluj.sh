@@ -389,11 +389,36 @@ TimeoutStopSec=20
 [Install]
 WantedBy=multi-user.target
 EOF
-# Karta graficzna Della, jeśli jest dostępna (inaczej Chrome rysuje procesorem)
-GPU=/etc/systemd/system/cd-przegladarka.service.d/gpu.conf
-if [ -e /dev/dri/renderD128 ] && getent group render >/dev/null && getent group video >/dev/null; then
-  mkdir -p "${GPU%/*}"; printf '[Service]\nSupplementaryGroups=render video\n' > $GPU
-fi
+# Twarde limity, żeby ciężka strona nie zawiesiła całego komputera. Chrome nie używa karty graficznej.
+mkdir -p /etc/systemd/system/cd-przegladarka.service.d /etc/systemd/system/changedetection.service.d
+rm -f /etc/systemd/system/cd-przegladarka.service.d/gpu.conf
+cat > /etc/systemd/system/cd-przegladarka.service.d/limity.conf <<'EOF'
+[Service]
+# Po przekroczeniu pamięci ginie karta albo Chrome, nigdy reszta komputera
+MemoryMax=1400M
+MemorySwapMax=128M
+OOMPolicy=continue
+OOMScoreAdjust=500
+CPUQuota=200%
+CPUWeight=20
+IOWeight=20
+Nice=10
+TasksMax=1000
+RestartSec=20
+# Bez dostępu do karty graficznej
+DevicePolicy=closed
+EOF
+cat > /etc/systemd/system/changedetection.service.d/limity.conf <<'EOF'
+[Service]
+MemoryMax=700M
+MemorySwapMax=128M
+OOMScoreAdjust=300
+CPUQuota=100%
+CPUWeight=30
+IOWeight=20
+Nice=5
+TasksMax=500
+EOF
 
 cat > /etc/systemd/system/changedetection.service <<EOF
 [Unit]
@@ -583,6 +608,11 @@ EOF
 # ---------- start i sprawdzenie ----------
 krok "4/5 Uruchamiam"
 systemctl daemon-reload
+# Czy ten system naprawdę pilnuje limitu: proces próbuje wziąć 300 MB przy limicie 100 MB i musi zginąć
+if systemd-run --quiet --wait --collect -p MemoryMax=100M -p MemorySwapMax=0 \
+     python3 -c "x = bytearray(300 * 1024 * 1024); x[::4096] = b'1' * len(x[::4096])" >/dev/null 2>&1; then
+  blad "system nie pilnuje limitu pamięci."
+fi
 systemctl enable --now cd-przegladarka.service changedetection.service >>"$LOG" 2>&1
 
 cat > $BAZA/sprawdz.py <<'EOF'
@@ -609,12 +639,7 @@ chrome_ok() {
   for _ in $(seq 60); do curl -fs --noproxy '*' -o /dev/null http://127.0.0.1:9222/json/version && break; sleep 1; done
   ( cd $DANE && runuser -u cdio -- env HOME=$DANE $BAZA/venv/bin/python $BAZA/sprawdz.py "$STRONA_TESTOWA" ) 2>>"$LOG"
 }
-if ! chrome_ok; then
-  [ -f $GPU ] || blad "Chrome nie przeszedł testu."
-  echo "Z kartą graficzną nie działa, próbuję bez niej."
-  rm -f $GPU; systemctl daemon-reload; systemctl restart cd-przegladarka.service; sleep 5
-  chrome_ok || blad "Chrome nie przeszedł testu."
-fi
+chrome_ok || blad "Chrome nie przeszedł testu."
 for i in $(seq 90); do
   curl -fsL --noproxy '*' -o /dev/null "http://127.0.0.1:$PORT/login" 2>>"$LOG" && break
   [ "$i" = 90 ] && blad "changedetection nie wystartował (journalctl -u changedetection -n 40)."
