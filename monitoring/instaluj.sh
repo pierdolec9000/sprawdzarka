@@ -80,7 +80,7 @@ After=network.target
 [Service]
 DynamicUser=yes
 StateDirectory=victoria-metrics
-ExecStart=/usr/local/bin/victoria-metrics -storageDataPath=/var/lib/victoria-metrics -httpListenAddr=127.0.0.1:8428 -retentionPeriod=180d -promscrape.config=/etc/victoria-metrics.yml -memory.allowedBytes=100MB -storage.minFreeDiskSpaceBytes=1GB -search.maxPointsSubqueryPerTimeseries=600000
+ExecStart=/usr/local/bin/victoria-metrics -storageDataPath=/var/lib/victoria-metrics -httpListenAddr=127.0.0.1:8428 -retentionPeriod=90d -promscrape.config=/etc/victoria-metrics.yml -memory.allowedBytes=160MB -storage.minFreeDiskSpaceBytes=1GB -search.maxPointsSubqueryPerTimeseries=300000
 Restart=always
 RestartSec=10
 MemoryMax=250M
